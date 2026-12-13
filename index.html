@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke di laurea</title>
-<meta name="claude:search" content="Pagina karaoke per una festa di laurea: gli invitati si prenotano da soli o in duetto con nome e canzone e vedono la scaletta in ordine a turni, mandano cuori e commenti a chi canta; la regia può formare coppie casuali. L'organizzatore riordina la coda, segna chi ha cantato e mostra un QR per entrare. Stile scuro e moderno da palco, con l'avatar del festeggiato che canta appoggiato al modulo di prenotazione.">
+<meta name="claude:search" content="Pagina karaoke per una festa di laurea: gli invitati si prenotano da soli o in duetto con nome e canzone e vedono la scaletta in ordine a turni, mandano cuori e commenti a chi canta; c'è una modalità proiettore che riproduce le basi karaoke da YouTube; la regia può formare coppie casuali. L'organizzatore riordina la coda, segna chi ha cantato e mostra un QR per entrare. Stile scuro e moderno da palco, con l'avatar del festeggiato che canta appoggiato al modulo di prenotazione.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -97,6 +97,29 @@ li.mine .pos{background:var(--gold);color:#2a0710}
 .thanks h3{font-size:30px;margin:6px 0 8px}.thanks p{color:var(--soft);margin:0 0 6px}
 .tsinger{position:relative;width:190px;margin:0 auto}.tsinger img{display:block;width:100%;height:auto}
 .tsinger svg{position:absolute;left:-38%;top:10%;width:50%;overflow:visible}
+[hidden]{display:none!important}
+#palco{display:none}
+.palco .wrap{display:none}
+.palco #palco{display:block;position:fixed;inset:0;background:#000;z-index:50;overflow:hidden;color:#fff}
+#pvideo,#pvideo iframe,#ytp{position:absolute;inset:0;width:100%;height:100%;border:0}
+.pstart,.pnovid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:5vw;background:radial-gradient(60vw 40vw at 50% 0,rgba(255,77,94,.35),transparent 70%),#13050b;z-index:3}
+.pstart h2{font-size:48px}.pstart .btn{min-width:240px}
+.pnovid small{color:var(--gold);font-weight:700;font-size:2vw}.pnovid h2{font-size:7vw}.pnovid p{font-size:2.4vw;margin:0;color:#ffd9c9}.pmsg{font-size:1.4vw!important;color:var(--soft)!important}
+.pqr{background:#fff;padding:12px;border-radius:16px;margin-top:10px}.pqr img,.pqr canvas{width:16vw!important;height:auto!important;min-width:140px}
+.phearts{position:absolute;right:2vw;bottom:12vh;width:220px;height:70vh;pointer-events:none;z-index:4}
+.phearts svg{position:absolute;bottom:0;width:44px;height:44px;animation:up2 3s ease-out forwards}
+@keyframes up2{0%{transform:translate(0,0) scale(.5);opacity:0}10%{opacity:1}100%{transform:translate(var(--dx),-60vh) scale(1.3);opacity:0}}
+.pfeed{position:absolute;left:2vw;bottom:13vh;width:min(36vw,520px);display:grid;gap:8px;z-index:4;pointer-events:none}
+.pfeed li{background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border-radius:16px;padding:8px 14px;font-size:clamp(14px,1.3vw,22px);animation:fadein .4s}
+.pfeed b{color:var(--gold);margin-right:8px}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}}
+.pbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3vw;align-items:center;padding:1.4vh 2vw;background:linear-gradient(0deg,rgba(0,0,0,.85),rgba(0,0,0,.4));z-index:4}
+.pbar small{display:block;color:var(--gold);font-weight:700;font-size:clamp(12px,1vw,18px)}.pbar b{font-size:clamp(16px,1.8vw,32px)}
+.plikes{margin-left:auto;display:flex;align-items:center;gap:8px}.plikes svg{width:34px;height:34px}
+.pctl{position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;background:rgba(0,0,0,.8);z-index:5;opacity:0;transition:opacity .3s}
+.pctl.show,.pctl:focus-within{opacity:1}
+.pctl input{flex:1 1 260px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:#111;color:#fff;padding:0 16px;font-size:16px}
+.pctl p{flex-basis:100%;margin:0;color:var(--soft);font-size:14px}
 .ic:disabled{opacity:.3}.ic.ok{color:#8ee3a5;border-color:rgba(142,227,165,.5)}
 .empty{color:var(--soft);padding:8px 2px}
 details{margin-top:16px}summary{cursor:pointer;color:var(--soft);min-height:44px;display:flex;align-items:center}
@@ -144,6 +167,7 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <label class="waitl">Attesa max 2° turno <select id="wait"><option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option></select> min</label>
  <button class="btn" id="clearchat">Svuota commenti</button>
  <button class="btn" id="showqr">Mostra QR</button>
+ <button class="btn" id="palcobtn">Proiettore con basi</button>
  <button class="btn" id="tv">Schermo TV</button>
  <button class="btn" id="logout">Esci</button>
 </div>
@@ -192,6 +216,8 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
     <input type="text" id="song" maxlength="80" placeholder="Titolo" required>
     <label for="artist">Artista (facoltativo)</label>
     <input type="text" id="artist" maxlength="60" placeholder="Chi la canta in originale">
+    <label for="yt">Link della base su YouTube (facoltativo)</label>
+    <input type="text" id="yt" maxlength="200" inputmode="url" placeholder="Incolla il link del video karaoke">
     <button class="btn main" type="submit" id="send">Prenotami</button>
     <p class="msg" id="msg" role="status"></p>
     <p class="rule">Si canta a turni: chi prenota per la prima volta passa davanti a chi ha già prenotato, ma chi aspetta il secondo giro non resta indietro più di <span id="waitmin">15</span> minuti.</p>
@@ -230,6 +256,24 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <p class="note" id="pairinfo"></p><ol id="pairlist"></ol>
  <div class="acts" style="justify-content:flex-start;margin-top:16px"><button class="btn" id="reshuffle">Rimescola</button><button class="btn gold" id="pairok">Conferma coppie</button><button class="btn" id="paircancel">Annulla</button></div>
 </dialog>
+
+<section id="palco" aria-label="Proiettore">
+ <div id="pstart" class="pstart"><h2>Proiettore karaoke</h2><p>Si apre a tutto schermo con la base della canzone. A fine video passa da solo al prossimo.</p><button class="btn main" id="pgo">Avvia</button><button class="btn" id="pexit0">Torna alla regia</button></div>
+ <div id="pvideo"><div id="ytp"></div></div>
+ <div id="pnovid" class="pnovid" hidden><small>Ora sul palco</small><h2 id="pnname"></h2><p id="pnsong"></p><p id="pnmsg" class="pmsg"></p><div id="pqr" class="pqr"></div></div>
+ <div class="phearts" id="phearts" aria-hidden="true"></div>
+ <ol class="pfeed" id="pfeed"></ol>
+ <div class="pbar"><div><small>Ora</small><b id="pnow">-</b></div><div><small>Poi</small><b id="pnext">-</b></div><div class="plikes"><svg viewBox="0 0 24 24"><path fill="#ff4d5e" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><b id="plikes">0</b></div></div>
+ <div class="pctl" id="pctl">
+  <button class="btn gold" id="pnextbtn">Avanti ⏭</button>
+  <button class="btn" id="psearch">Cerca base</button>
+  <input type="text" id="plink" placeholder="Incolla link YouTube per chi canta ora" aria-label="Link YouTube">
+  <button class="btn" id="psetlink">Usa</button>
+  <button class="btn" id="popen">Apri su YouTube</button>
+  <button class="btn" id="pexit">Esci</button>
+  <p id="pnextinfo"></p>
+ </div>
+</section>
 
 <dialog id="thanks" class="thanks"><div class="tsinger"><svg viewBox="0 0 80 80" aria-hidden="true"><g fill="#f4c24f"><path class="n" d="M20 20v24a7 5 0 1 1-4-4V16l20-5v24a7 5 0 1 1-4-4V16z"/><path class="n n2" d="M50 30v20a6 4.5 0 1 1-4-4V30z"/><path class="n n3" d="M10 50v16a6 4.5 0 1 1-4-4V50z"/></g></svg><img id="timg" alt=""></div>
  <h3 id="ttitle">Grazie!</h3><p id="ttext"></p>
@@ -323,7 +367,7 @@ function render(){
       else if(m)a=btn('del',it.id,'Annulla prenotazione','Annulla');
     }else if(isAdmin)a=btn('back',it.id,'Rimetti in coda','↺')+btn('del',it.id,'Rimuovi','✕');
     const r=Number(it.round)>1?`<span class="tag">${Number(it.round)}° turno</span>`:'';
-    return `<li class="row${m?' mine':''}"><span class="pos">${list==='q'?i+1:'✓'}</span><div><div class="who">${esc(who(it))}${m?'<span class="tag">tu</span>':''}${it.lf&&!it.partner?'<span class="tag lf">cerca compagno</span>':''}${r}</div><div class="what">${esc(it.song)}${it.artist?' · '+esc(it.artist):''}</div></div><div class="acts">${a}</div></li>`;
+    return `<li class="row${m?' mine':''}"><span class="pos">${list==='q'?i+1:'✓'}</span><div><div class="who">${esc(who(it))}${m?'<span class="tag">tu</span>':''}${it.lf&&!it.partner?'<span class="tag lf">cerca compagno</span>':''}${r}${isAdmin&&list==='q'?(it.yt?'<span class="tag">base ✓</span>':'<span class="tag lf">base mancante</span>'):''}</div><div class="what">${esc(it.song)}${it.artist?' · '+esc(it.artist):''}</div></div><div class="acts">${a}</div></li>`;
   };
   $('queue').innerHTML=q.length?q.map((it,i)=>row(it,i,'q')).join(''):'<li class="empty">Nessuno in coda. Rompi il ghiaccio!</li>';
   $('done').innerHTML=d.map((it,i)=>row(it,i,'d')).join('');
@@ -345,7 +389,7 @@ const HEART='<svg viewBox="0 0 24 24"><path fill="#ff4d5e" d="M12 21s-8-5.2-8-11
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function burst(n){
   if(reduce)return;
-  const box=$('hearts');n=Math.min(n,12);
+  const pal=document.body.classList.contains('palco');const box=pal?$('phearts'):$('hearts');n=Math.min(n,pal?20:12);
   for(let i=0;i<n;i++)setTimeout(()=>{const t=document.createElement('template');t.innerHTML=HEART;const h=t.content.firstChild;
     h.style.right=(20+Math.random()*90)+'px';h.style.setProperty('--dx',(Math.random()*120-60)+'px');
     const c=['#ff4d5e','#f4c24f','#ff7ab0','#ffffff'][Math.floor(Math.random()*4)];h.querySelector('path').setAttribute('fill',c);
@@ -362,7 +406,7 @@ function renderChat(){
 function apply(data){
   items=Object.entries(data.items||{}).map(([id,v])=>({id,...v}));settings=data.settings||{open:true};
   comments=Object.entries(data.comments||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,40);
-  render();renderLikes();renderChat();
+  render();renderLikes();renderChat();renderPalco();
 }
 $('like').onclick=()=>{
   const cur=queue()[0];if(!cur)return;
@@ -384,7 +428,7 @@ $('clearchat').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.da
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('name').value.trim(),partner=mode==='duo'?$('partner').value.trim():'',song=$('song').value.trim(),artist=$('artist').value.trim();
+  const name=$('name').value.trim(),partner=mode==='duo'?$('partner').value.trim():'',yt=ytId($('yt').value),song=$('song').value.trim(),artist=$('artist').value.trim();
   const msg=$('msg');msg.className='msg';
   if(mode==='duo'&&!partner){msg.className='msg err';msg.textContent='Scrivi con chi canti, oppure scegli "Non so con chi cantare".';return}
   if(!name||!song){msg.className='msg err';msg.textContent='Scrivi il nome e la canzone.';return}
@@ -397,9 +441,9 @@ $('form').addEventListener('submit',async e=>{
     // Le prenotazioni fatte dalla regia contano sempre come primo turno.
     const round=isAdmin?1:1+items.filter(i=>i.dev===DEV||i.dev2===DEV).length;
     const now=Date.now(),wait=(Number(settings.wait)||15)*60000;
-    const id=await store.add({name,partner,lf:mode==='lf',song,artist,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
+    const id=await store.add({name,partner,lf:mode==='lf',song,artist,yt,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
     mine.add(id);saveMine();LS.set('karaoke-name',name);
-    $('song').value='';$('artist').value='';$('partner').value='';
+    $('song').value='';$('artist').value='';$('yt').value='';$('partner').value='';
     const ahead=queue().findIndex(i=>i.id===id);
     msg.textContent='';render();thanks(name,ahead,mode);
   }catch(err){msg.className='msg err';msg.textContent='Non sono riuscito a salvare. Riprova tra un attimo.'}
@@ -480,9 +524,54 @@ $('pinform').addEventListener('submit',async e=>{
   if(await sha($('pinin').value.trim())===ADMIN_PIN_SHA256){LS.set('karaoke-admin',true);$('pin').close();setAdmin(true)}
   else $('pinmsg').textContent='PIN sbagliato.';
 });
+// ---------- proiettore con basi YouTube ----------
+function ytId(u){u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/)([A-Za-z0-9_-]{11})/)||u.match(/^([A-Za-z0-9_-]{11})$/);return m?m[1]:''}
+let player=null,ytReady=null,loadedFor=null,started=false,ctlT=null;
+function ytApi(){if(!ytReady)ytReady=new Promise(ok=>{window.onYouTubeIframeAPIReady=ok;loadScript('https://www.youtube.com/iframe_api').catch(()=>ok())});return ytReady}
+function searchUrl(it){return 'https://www.youtube.com/results?search_query='+encodeURIComponent(`${it.song} ${it.artist||''} karaoke`)}
+function stopPlayer(){started=false;loadedFor=null;try{player&&player.stopVideo()}catch(e){}}
+async function renderPalco(){
+  if(!document.body.classList.contains('palco'))return;
+  const q=queue(),cur=q[0],nx=q[1];
+  $('pnow').textContent=cur?`${who(cur)} · ${cur.song}`:'Il palco è libero';
+  $('pnext').textContent=nx?`${who(nx)} · ${nx.song}`:'nessuno';
+  $('plikes').textContent=cur?Number(cur.likes)||0:0;
+  $('pfeed').innerHTML=comments.slice(0,3).reverse().map(c=>`<li><b>${esc(c.name)}</b>${esc(c.text)}</li>`).join('');
+  $('pnextinfo').textContent=nx?`Prossimo: ${who(nx)} · ${nx.song} · base ${nx.yt?'pronta':'mancante'}`:'';
+  if(!started)return;
+  const want=cur&&cur.yt?cur.id+':'+cur.yt:null;
+  if(want===loadedFor&&want)return;
+  loadedFor=want;
+  if(!cur||!cur.yt){
+    try{player&&player.stopVideo()}catch(e){}
+    $('pnovid').hidden=false;
+    $('pnname').textContent=cur?who(cur):'Il palco è libero';
+    $('pnsong').textContent=cur?cur.song+(cur.artist?' · '+cur.artist:''):'Inquadra il QR e prenota la tua canzone';
+    $('pnmsg').textContent=cur?'Base in arrivo…':'';
+    drawQR($('pqr'),400);return;
+  }
+  $('pnovid').hidden=true;
+  await ytApi();
+  if(!window.YT||!YT.Player){$('pnovid').hidden=false;$('pnmsg').textContent='YouTube non si carica: usa "Apri su YouTube".';return}
+  if(!player)player=new YT.Player('ytp',{videoId:cur.yt,playerVars:{autoplay:1,rel:0,modestbranding:1,playsinline:1},events:{
+    onReady:e=>e.target.playVideo(),
+    onStateChange:e=>{if(e.data===0){const c=queue()[0];if(c&&loadedFor&&loadedFor.startsWith(c.id+':'))store.update(c.id,{status:'fatto',doneAt:Date.now()})}},
+    onError:()=>{$('pnovid').hidden=false;const c=queue()[0];$('pnname').textContent=c?who(c):'';$('pnsong').textContent=c?c.song:'';$('pnmsg').textContent='Questo video non si può riprodurre qui: premi "Apri su YouTube" o incolla un altro link.';$('pqr').innerHTML=''}}});
+  else player.loadVideoById(cur.yt);
+}
+$('palcobtn').onclick=()=>{location.hash='palco'};
+$('pgo').onclick=async()=>{$('pstart').hidden=true;started=true;loadedFor=undefined;try{await document.documentElement.requestFullscreen()}catch(e){}renderPalco()};
+$('pexit').onclick=$('pexit0').onclick=()=>{try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}location.hash='admin'};
+$('pnextbtn').onclick=()=>$('next').click();
+$('psearch').onclick=()=>{const c=queue()[0];if(c)window.open(searchUrl(c),'_blank')};
+$('popen').onclick=()=>{const c=queue()[0];if(c)window.open(c.yt?'https://www.youtube.com/watch?v='+c.yt:searchUrl(c),'_blank')};
+$('psetlink').onclick=()=>{const c=queue()[0],id=ytId($('plink').value);if(!c)return;if(!id){$('plink').value='';$('plink').placeholder='Link non valido, riprova';return}$('plink').value='';store.update(c.id,{yt:id})};
+$('palco').addEventListener('mousemove',()=>{$('pctl').classList.add('show');clearTimeout(ctlT);ctlT=setTimeout(()=>$('pctl').classList.remove('show'),2500)});
 function route(){
   const h=location.hash.slice(1);
   document.body.classList.toggle('screen',h==='schermo');
+  if(h==='palco'&&!isAdmin){location.hash='admin';return}
+  document.body.classList.toggle('palco',h==='palco');if(h==='palco'){$('pstart').hidden=false;renderPalco()}else stopPlayer();
   if(h==='schermo')drawQR($('tvqrbox'),640);
   if(h==='admin'&&!isAdmin){$('pinin').value='';$('pinmsg').textContent='';$('pin').showModal()}
 }
