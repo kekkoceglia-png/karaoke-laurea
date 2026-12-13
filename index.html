@@ -84,8 +84,15 @@ li.mine .pos{background:var(--gold);color:#2a0710}
 .tabs{display:none;gap:6px;padding:5px;border-radius:999px;background:var(--panel);border:1px solid var(--line);margin-bottom:16px;max-width:520px}
 .tab{flex:1;min-height:46px;border-radius:999px;border:0;background:transparent;font-weight:700;cursor:pointer;color:var(--soft)}
 .tab.on{background:var(--ink);color:#2a0710}
-.mystat{background:linear-gradient(90deg,rgba(244,194,79,.18),rgba(244,194,79,.06));border:1px solid rgba(244,194,79,.4);border-radius:20px;padding:14px 18px;margin-bottom:18px;font-weight:500}
+.mystat{display:flex;align-items:center;gap:14px;background:linear-gradient(90deg,rgba(244,194,79,.18),rgba(244,194,79,.06));border:1px solid rgba(244,194,79,.4);border-radius:20px;padding:14px 18px;margin-bottom:18px;font-weight:500}
 .mystat b{color:var(--gold)}
+.wait{position:relative;flex:none;width:74px;height:86px;overflow:hidden;border-radius:16px;background:rgba(0,0,0,.25)}
+.wait img{position:absolute;left:50%;top:4px;width:94px;transform:translateX(-50%)}
+.wait .watch{position:absolute;right:2px;bottom:2px;width:34px;height:34px}
+.wait .finger{position:absolute;right:14px;bottom:22px;width:12px;height:20px;transform-origin:50% 100%}
+.wait .hand{transform-origin:20px 20px}
+@media(prefers-reduced-motion:no-preference){.wait .finger{animation:tap .6s ease-in-out infinite}.wait .hand{animation:spin 4s linear infinite}}
+@keyframes tap{50%{transform:translateY(5px)}}@keyframes spin{to{transform:rotate(360deg)}}
 .reg:not(.admin) .tabs{display:flex}
 .reg:not(.admin) .hero{display:none}
 .reg:not(.admin) .grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"now chat" "queue chat"}
@@ -94,9 +101,10 @@ li.mine .pos{background:var(--gold);color:#2a0710}
 .reg:not(.admin).t-prenota .nowc,.reg:not(.admin).t-prenota .chat,.reg:not(.admin).t-prenota .queue,.reg:not(.admin).t-prenota .mystat{display:none}
 @media(max-width:860px){.reg:not(.admin) .grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"now" "queue" "chat"}}
 .thanks{text-align:center;max-width:min(400px,92vw);padding:28px 24px;background:radial-gradient(400px 260px at 50% 0,rgba(255,77,94,.35),transparent 70%),#24070f}
+.fromf{color:var(--gold)!important;font-weight:700;margin:-4px 0 8px!important}
 .thanks h3{font-size:30px;margin:6px 0 8px}.thanks p{color:var(--soft);margin:0 0 6px}
 .tsinger{position:relative;width:190px;margin:0 auto}.tsinger img{display:block;width:100%;height:auto}
-.tsinger svg{position:absolute;left:-38%;top:10%;width:50%;overflow:visible}
+.tsinger svg{position:absolute;left:38%;top:8%;width:70%;overflow:visible}
 [hidden]{display:none!important}
 #palco{display:none}
 .palco .wrap{display:none}
@@ -147,7 +155,8 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
 .live .eq b{animation:eq .9s ease-in-out infinite}.eq b:nth-child(2){animation-delay:-.3s}.eq b:nth-child(3){animation-delay:-.6s}.eq b:nth-child(4){animation-delay:-.15s}
 @keyframes eq{50%{height:100%}}
 .singer img{animation:bob 2.4s ease-in-out infinite;transform-origin:50% 100%}@keyframes bob{50%{transform:rotate(-1.5deg) translateY(-3px)}}
-.tsinger img{animation:bob 2.4s ease-in-out infinite;transform-origin:50% 100%}.tsinger .n{animation:fl 3s ease-in infinite;opacity:0}.tsinger .n2{animation-delay:1s}.tsinger .n3{animation-delay:2s}
+.tsinger img{animation:bob 2.4s ease-in-out infinite;transform-origin:50% 100%}.tsinger .k{animation:kiss 2.6s ease-out infinite;opacity:0;transform-box:fill-box}.tsinger .k2{animation-delay:.6s}.tsinger .k3{animation-delay:1.2s}.tsinger .k4{animation-delay:1.8s}
+@keyframes kiss{0%{opacity:0;transform:translate(0,0) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(60px,-70px) scale(1.4) rotate(12deg)}}
 .singer .n{animation:fl 3s ease-in infinite;opacity:0}.singer .n2{animation-delay:1s}.singer .n3{animation-delay:2s}
 @keyframes fl{0%{opacity:0;transform:translate(40px,50px) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(-10px,-40px) scale(1.1)}}}
 </style>
@@ -177,7 +186,7 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <button class="tab on" data-tab="scaletta" role="tab">Palco e scaletta</button>
  <button class="tab" data-tab="prenota" role="tab">Nuova prenotazione</button>
 </div>
-<div class="mystat" id="mystat" hidden></div>
+<div class="mystat" id="mystat" hidden><div class="wait" id="waitav" aria-hidden="true"><img id="wimg" alt=""><svg class="watch" viewBox="0 0 40 40"><rect x="15" y="2" width="10" height="36" rx="3" fill="#3a2a22"/><circle cx="20" cy="20" r="13" fill="#f4c24f" stroke="#2a0710" stroke-width="2.5"/><circle cx="20" cy="20" r="9.5" fill="#fff"/><path d="M20 20V13" stroke="#2a0710" stroke-width="2" stroke-linecap="round"/><path class="hand" d="M20 20l6 3" stroke="#ff4d5e" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="finger" viewBox="0 0 20 30"><path d="M8 28V8a3 3 0 0 1 6 0v20z" fill="#f1c7a3" stroke="#6b4a3a" stroke-width="1.5"/></svg></div><div id="mytext"></div></div>
 
 <div class="grid">
  <div class="hero">
@@ -274,8 +283,8 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  </div>
 </section>
 
-<dialog id="thanks" class="thanks"><div class="tsinger"><svg viewBox="0 0 80 80" aria-hidden="true"><g fill="#f4c24f"><path class="n" d="M20 20v24a7 5 0 1 1-4-4V16l20-5v24a7 5 0 1 1-4-4V16z"/><path class="n n2" d="M50 30v20a6 4.5 0 1 1-4-4V30z"/><path class="n n3" d="M10 50v16a6 4.5 0 1 1-4-4V50z"/></g></svg><img id="timg" alt=""></div>
- <h3 id="ttitle">Grazie!</h3><p id="ttext"></p>
+<dialog id="thanks" class="thanks"><div class="tsinger"><svg class="kiss" viewBox="0 0 100 100" aria-hidden="true"><g><path class="k k1" fill="#ff4d5e" d="M20 70s-10-6.5-10-13.7a5.6 5.6 0 0 1 10-3.5 5.6 5.6 0 0 1 10 3.5C30 63.5 20 70 20 70z"/><path class="k k2" fill="#ff7ab0" d="M20 70s-10-6.5-10-13.7a5.6 5.6 0 0 1 10-3.5 5.6 5.6 0 0 1 10 3.5C30 63.5 20 70 20 70z"/><path class="k k3" fill="#f4c24f" d="M20 70s-10-6.5-10-13.7a5.6 5.6 0 0 1 10-3.5 5.6 5.6 0 0 1 10 3.5C30 63.5 20 70 20 70z"/><text class="k k4" x="8" y="66" font-size="16" font-weight="800" fill="#fff">smack!</text></g></svg><img id="timg" alt=""></div>
+ <h3 id="ttitle">Grazie!</h3><p class="fromf">Un bacio da Francesco</p><p id="ttext"></p>
  <button class="btn main" id="tok">Vai alla scaletta</button>
 </dialog>
 
@@ -379,7 +388,8 @@ function render(){
   const reg=items.some(isMine);document.body.classList.toggle('reg',reg);
   const mq=q.findIndex(isMine);const ms=$('mystat');
   if(reg&&!isAdmin){ms.hidden=false;const it=q[mq];
-    ms.innerHTML=mq===0?`<b>Tocca a te!</b> Vai al microfono: ${esc(it.song)}.`:mq>0?`La tua prossima canzone: <b>n° ${mq+1}</b> in scaletta, ${esc(it.song)}${it.lf&&!it.partner?'. Ti stiamo cercando un compagno.':it.partner?` con ${esc(it.name===LS.get('karaoke-name','')?it.partner:it.name)}.`:'.'}`:'Non hai canzoni in coda. Vuoi cantarne un\'altra? Vai su "Nuova prenotazione".'}
+    $('waitav').hidden=!(mq>0);if(!$('wimg').src)$('wimg').src=document.querySelector('.singer img').src;
+    $('mytext').innerHTML=mq===0?`<b>Tocca a te!</b> Vai al microfono: ${esc(it.song)}.`:mq>0?`La tua prossima canzone: <b>n° ${mq+1}</b> in scaletta (Francesco controlla l'orologio: tic tac!), ${esc(it.song)}${it.lf&&!it.partner?'. Ti stiamo cercando un compagno.':it.partner?` con ${esc(it.name===LS.get('karaoke-name','')?it.partner:it.name)}.`:'.'}`:'Non hai canzoni in coda. Vuoi cantarne un\'altra? Vai su "Nuova prenotazione".'}
   else ms.hidden=true;
   $('toggle').textContent=settings.open===false?'Apri prenotazioni':'Chiudi prenotazioni';
 }
