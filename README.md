@@ -19,6 +19,12 @@ La pagina è un unico file, `index.html`. Servono due cose: un database gratuito
           ".write": true,
           ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('song').isString() && newData.child('song').val().length <= 80)"
         }
+      },
+      "comments": {
+        ".write": true,
+        "$cid": {
+          ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 40 && newData.child('text').isString() && newData.child('text').val().length <= 140"
+        }
       }
     }
   }

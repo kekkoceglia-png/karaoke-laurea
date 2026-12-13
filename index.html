@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke di laurea</title>
-<meta name="claude:search" content="Pagina karaoke per una festa di laurea: gli invitati si prenotano da soli o in duetto con nome e canzone e vedono la scaletta in ordine a turni; la regia può formare coppie casuali. L'organizzatore riordina la coda, segna chi ha cantato e mostra un QR per entrare. Stile scuro e moderno da palco, con l'avatar del festeggiato che canta appoggiato al modulo di prenotazione.">
+<meta name="claude:search" content="Pagina karaoke per una festa di laurea: gli invitati si prenotano da soli o in duetto con nome e canzone e vedono la scaletta in ordine a turni, mandano cuori e commenti a chi canta; la regia può formare coppie casuali. L'organizzatore riordina la coda, segna chi ha cantato e mostra un QR per entrare. Stile scuro e moderno da palco, con l'avatar del festeggiato che canta appoggiato al modulo di prenotazione.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -22,12 +22,27 @@ button,input{font:inherit;color:inherit}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red)}
 h1{font-size:clamp(34px,6.5vw,56px)}
 .lead{color:var(--soft);margin:10px 0 0;max-width:46ch}
-.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"hero booth" "now booth" "queue booth";gap:22px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"hero booth" "now booth" "chat booth" "queue booth";gap:22px;align-items:start}
 .hero{grid-area:hero}.nowc{grid-area:now}.queue{grid-area:queue}.booth{grid-area:booth;position:sticky;top:16px}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "now" "booth" "queue"}.booth{position:static}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "now" "booth" "chat" "queue"}.booth{position:static}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:28px;padding:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .card h3{font-size:24px;margin-bottom:14px}
-.nowc{background:linear-gradient(135deg,var(--wine),#3a0716);border:0}
+.nowc{background:linear-gradient(135deg,var(--wine),#3a0716);border:0;position:relative;overflow:hidden}
+.likebar{display:flex;align-items:center;gap:12px;margin-top:18px}
+.likebtn{width:64px;height:64px;border-radius:50%;border:0;background:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .1s;touch-action:manipulation}
+.likebtn:active{transform:scale(.9)}.likebtn svg{width:32px;height:32px}
+.likebtn:disabled{opacity:.4}
+.likes{font-weight:800;font-size:22px}.likes small{display:block;font-size:13px;color:#f0c9cf;font-weight:500}
+.hearts{position:absolute;inset:0;pointer-events:none}
+.hearts svg{position:absolute;bottom:10px;width:30px;height:30px;animation:up 2.2s ease-out forwards}
+@keyframes up{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-260px) scale(1.2);opacity:0}}
+.chat{grid-area:chat}
+.chatform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:14px}
+.feed{display:grid;gap:8px;max-height:340px;overflow-y:auto}
+.feed li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;background:rgba(255,255,255,.04);border-radius:16px;padding:10px 12px}
+.feed b{color:var(--gold);margin-right:6px}.feed p{margin:0;overflow-wrap:anywhere}
+.feed .ic{min-width:36px;min-height:36px}
+.screen .chatform,.screen .feed .ic{display:none}.screen .feed{max-height:none;font-size:1.4vw}
 .nowc small{display:flex;align-items:center;gap:10px;color:var(--gold);font-weight:700;font-size:15px}
 .eq{display:inline-flex;gap:3px;align-items:flex-end;height:16px}.eq b{width:4px;height:40%;background:var(--gold);border-radius:2px}
 .nowc h2{font-size:clamp(34px,6vw,54px);margin:10px 0 6px;overflow-wrap:anywhere}
@@ -60,6 +75,7 @@ li.mine .pos{background:var(--gold);color:#2a0710}
 .tag{font-size:12px;color:var(--gold);font-weight:700;margin-left:4px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .ic{min-width:44px;min-height:44px;border-radius:14px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
+@media(max-width:600px){.admin .queue li.row .acts,.admin .done li.row .acts{grid-column:1/-1;justify-content:flex-start}}
 .ic:disabled{opacity:.3}.ic.ok{color:#8ee3a5;border-color:rgba(142,227,165,.5)}
 .empty{color:var(--soft);padding:8px 2px}
 details{margin-top:16px}summary{cursor:pointer;color:var(--soft);min-height:44px;display:flex;align-items:center}
@@ -77,7 +93,7 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
 .tvqr{display:none;background:#fff;color:#2a0710;border-radius:28px;padding:20px;text-align:center;font-weight:800;font-size:20px;margin-top:20px}
 .tvqr div{display:grid;place-items:center;margin-bottom:10px}.tvqr img,.tvqr canvas{width:100%!important;max-width:340px;height:auto!important}
 .screen .wrap{max-width:none;padding:3vw}
-.screen .booth .card,.screen .adminbar,.screen .note,.screen .acts,.screen details,.screen .lead{display:none!important}
+.screen .likebtn,.screen .likes small,.screen .booth .card,.screen .adminbar,.screen .note,.screen .acts,.screen details,.screen .lead{display:none!important}
 .screen .grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 .screen .booth{padding-top:0;position:static}.screen .singer{position:relative;right:auto;width:60%;margin:0 auto}
 .screen .tvqr{display:block}
@@ -104,6 +120,7 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <button class="btn" id="mkpairs">Coppie casuali</button>
  <button class="btn" id="duo">Duetto obbligatorio: no</button>
  <label class="waitl">Attesa max 2° turno <select id="wait"><option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option></select> min</label>
+ <button class="btn" id="clearchat">Svuota commenti</button>
  <button class="btn" id="showqr">Mostra QR</button>
  <button class="btn" id="tv">Schermo TV</button>
  <button class="btn" id="logout">Esci</button>
@@ -119,7 +136,9 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
   <small><span class="eq"><b></b><b></b><b></b><b></b></span><span>Ora sul palco</span></small>
   <h2 id="nowname">Il palco è libero</h2>
   <div class="song" id="nowsong">Prenota tu la prima canzone</div>
+  <div class="likebar"><button class="likebtn" id="like" aria-label="Metti un cuore"><svg viewBox="0 0 24 24"><path fill="#ff4d5e" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></button><div class="likes"><span id="likes">0</span><small>tocca il cuore quanto vuoi</small></div></div>
   <div class="nextup" id="nextup" hidden></div>
+  <div class="hearts" id="hearts" aria-hidden="true"></div>
  </section>
 
  <div class="booth">
@@ -147,6 +166,16 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
   <p class="note" id="mode"></p>
   <aside class="tvqr"><div id="tvqrbox"></div>Inquadra e prenota la tua canzone</aside>
  </div>
+
+ <section class="card chat">
+  <h3>Dalla platea</h3>
+  <form class="chatform" id="chatform" autocomplete="off">
+   <input type="text" id="ctext" maxlength="140" placeholder="Scrivi un commento, un incoraggiamento, una dedica…" aria-label="Commento">
+   <button class="btn gold" id="csend">Invia</button>
+  </form>
+  <p class="msg err" id="cmsg" hidden></p>
+  <ol class="feed" id="feed"></ol>
+ </section>
 
  <section class="card queue">
   <h3>La scaletta</h3>
@@ -203,7 +232,10 @@ function localStore(){
     async add(it){const d=read();const id='k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);d.items[id]=it;write(d);return id},
     async update(id,p){const d=read();if(d.items[id]){Object.assign(d.items[id],p);write(d)}},
     async remove(id){const d=read();delete d.items[id];write(d)},
-    async settings(p){const d=read();d.settings={...d.settings,...p};write(d)}};
+    async settings(p){const d=read();d.settings={...d.settings,...p};write(d)},
+    async like(id,n){const d=read();if(d.items[id]){d.items[id].likes=(d.items[id].likes||0)+n;write(d)}},
+    async comment(c){const d=read();d.comments=d.comments||{};d.comments['c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)]=c;write(d)},
+    async uncomment(id){const d=read();if(d.comments){if(id)delete d.comments[id];else d.comments={};write(d)}}};
 }
 function loadScript(src){return new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
 async function firebaseStore(cfg){
@@ -213,11 +245,14 @@ async function firebaseStore(cfg){
   firebase.initializeApp(cfg);
   const root=firebase.database().ref('karaoke');
   return{live:true,
-    subscribe(f){root.on('value',s=>{const v=s.val()||{};f({items:v.items||{},settings:{open:true,...(v.settings||{})}})})},
+    subscribe(f){root.on('value',s=>{const v=s.val()||{};f({items:v.items||{},comments:v.comments||{},settings:{open:true,...(v.settings||{})}})})},
     async add(it){const r=root.child('items').push();await r.set(it);return r.key},
     update:(id,p)=>root.child('items/'+id).update(p),
     remove:id=>root.child('items/'+id).remove(),
-    settings:p=>root.child('settings').update(p)};
+    settings:p=>root.child('settings').update(p),
+    like:(id,n)=>root.child('items/'+id+'/likes').set(firebase.database.ServerValue.increment(n)),
+    comment:c=>root.child('comments').push(c),
+    uncomment:id=>id?root.child('comments/'+id).remove():root.child('comments').remove()};
 }
 
 let store,items=[],settings={open:true},isAdmin=false;
@@ -261,7 +296,47 @@ function render(){
   $('partneropt').textContent=settings.duo?'(obbligatorio: si canta in due)':'(facoltativo: se lo lasci vuoto potremmo abbinarti noi)';
   $('toggle').textContent=settings.open===false?'Apri prenotazioni':'Chiudi prenotazioni';
 }
-function apply(data){items=Object.entries(data.items||{}).map(([id,v])=>({id,...v}));settings=data.settings||{open:true};render()}
+let comments=[],seen={},skip=0,pend=0,flushT=null,lastC=0;
+const HEART='<svg viewBox="0 0 24 24"><path fill="#ff4d5e" d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function burst(n){
+  if(reduce)return;
+  const box=$('hearts');n=Math.min(n,12);
+  for(let i=0;i<n;i++)setTimeout(()=>{const t=document.createElement('template');t.innerHTML=HEART;const h=t.content.firstChild;
+    h.style.right=(20+Math.random()*90)+'px';h.style.setProperty('--dx',(Math.random()*120-60)+'px');
+    const c=['#ff4d5e','#f4c24f','#ff7ab0','#ffffff'][Math.floor(Math.random()*4)];h.querySelector('path').setAttribute('fill',c);
+    box.appendChild(h);setTimeout(()=>h.remove(),2300)},i*90);
+}
+function renderLikes(){
+  const cur=queue()[0];$('like').disabled=!cur;
+  const n=cur?Number(cur.likes)||0:0;$('likes').textContent=n;
+  if(cur){const prev=seen[cur.id];if(prev!==undefined&&n>prev){const d=n-prev-skip;skip=Math.max(0,skip-(n-prev));if(d>0)burst(d)}seen[cur.id]=n}
+}
+function renderChat(){
+  $('feed').innerHTML=comments.length?comments.map(c=>`<li><p><b>${esc(c.name)}</b>${esc(c.text)}</p>${isAdmin?`<button class="ic" data-c="${esc(c.id)}" aria-label="Cancella commento">✕</button>`:''}</li>`).join(''):'<li><p class="what">Ancora nessun commento. Fai il tifo per chi canta!</p></li>';
+}
+function apply(data){
+  items=Object.entries(data.items||{}).map(([id,v])=>({id,...v}));settings=data.settings||{open:true};
+  comments=Object.entries(data.comments||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,40);
+  render();renderLikes();renderChat();
+}
+$('like').onclick=()=>{
+  const cur=queue()[0];if(!cur)return;
+  burst(1);skip++;pend++;
+  clearTimeout(flushT);flushT=setTimeout(()=>{const n=pend;pend=0;store.like(cur.id,n)},350);
+};
+$('chatform').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const text=$('ctext').value.trim();if(!text)return;
+  const name=$('name').value.trim()||LS.get('karaoke-name','')||'Anonimo';
+  const wait=Math.ceil((lastC+8000-Date.now())/1000);
+  if(wait>0&&!isAdmin){$('cmsg').hidden=false;$('cmsg').textContent=`Aspetta ${wait} secondi prima del prossimo commento.`;return}
+  $('cmsg').hidden=true;lastC=Date.now();
+  try{await store.comment({name:name.slice(0,40),text:text.slice(0,140),t:Date.now(),dev:DEV});$('ctext').value=''}
+  catch(err){$('cmsg').hidden=false;$('cmsg').textContent='Commento non inviato, riprova.'}
+});
+$('feed').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b&&isAdmin)store.uncomment(b.dataset.c)});
+$('clearchat').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sicuro? Tocca di nuovo';setTimeout(()=>{b.dataset.sure='';b.textContent='Svuota commenti'},3000);return}store.uncomment(null);b.dataset.sure='';b.textContent='Svuota commenti'};
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -342,7 +417,7 @@ function drawQR(el,size){el.innerHTML='';if(window.QRCode)new QRCode(el,{text:pa
 $('showqr').onclick=()=>{drawQR($('qrbox'),560);$('qrurl').textContent=pageUrl();$('qr').showModal()};
 $('tv').onclick=()=>{location.hash='schermo'};
 $('logout').onclick=()=>{LS.set('karaoke-admin',false);setAdmin(false);if(location.hash==='#admin')history.replaceState(null,'',pageUrl())};
-function setAdmin(on){isAdmin=on;document.body.classList.toggle('admin',on);render()}
+function setAdmin(on){isAdmin=on;document.body.classList.toggle('admin',on);render();renderChat()}
 $('pinform').addEventListener('submit',async e=>{
   if(e.submitter&&e.submitter.value==='cancel')return;
   e.preventDefault();
