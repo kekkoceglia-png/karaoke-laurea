@@ -67,6 +67,7 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--soft);min-height:44px
 .adminbar{display:none;background:var(--gold);color:#2a0710;border-radius:22px;padding:12px 14px;margin-bottom:22px;gap:8px;flex-wrap:wrap;align-items:center}
 .admin .adminbar{display:flex}.adminbar b{margin-right:auto;padding-left:6px}
 .adminbar .btn{background:#2a0710;color:#fff}
+.waitl{display:flex;align-items:center;gap:6px;margin:0;color:#2a0710;font-weight:700}.waitl select{min-height:44px;border-radius:12px;border:0;padding:0 10px;background:#2a0710;color:#fff;font:inherit}
 .note{font-size:13px;color:var(--soft);margin-top:14px}
 dialog{border:1px solid var(--line);border-radius:28px;background:#24070f;color:var(--ink);padding:24px;max-width:min(420px,92vw)}
 dialog::backdrop{background:rgba(10,0,4,.75)}
@@ -99,6 +100,7 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <b>Regia di Francesco</b>
  <button class="btn" id="next">Avanti: ha cantato</button>
  <button class="btn" id="toggle">Chiudi prenotazioni</button>
+ <label class="waitl">Attesa max 2° turno <select id="wait"><option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option></select> min</label>
  <button class="btn" id="showqr">Mostra QR</button>
  <button class="btn" id="tv">Schermo TV</button>
  <button class="btn" id="logout">Esci</button>
@@ -134,7 +136,7 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
     <input type="text" id="artist" maxlength="60" placeholder="Chi la canta in originale">
     <button class="btn main" type="submit" id="send">Prenotami</button>
     <p class="msg" id="msg" role="status"></p>
-    <p class="rule">Si canta a turni: prima tutti una volta, in ordine di prenotazione. Chi prenota di nuovo va dopo.</p>
+    <p class="rule">Si canta a turni: chi prenota per la prima volta passa davanti a chi ha già prenotato, ma chi aspetta il secondo giro non resta indietro più di <span id="waitmin">15</span> minuti.</p>
    </form>
   </section>
   <p class="note" id="mode"></p>
@@ -212,8 +214,7 @@ let store,items=[],settings={open:true},isAdmin=false;
 const mine=new Set(LS.get('karaoke-mine',[]));
 const saveMine=()=>LS.set('karaoke-mine',[...mine]);
 const DEV=LS.get('karaoke-dev',null)||(()=>{const d='d'+Math.random().toString(36).slice(2,10);LS.set('karaoke-dev',d);return d})();
-const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
-const ROUND=1e13; // pos = turno*ROUND + ora di prenotazione
+const ROUND=1e13;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const queue=()=>items.filter(i=>i.status!=='fatto').sort((a,b)=>a.pos-b.pos);
 
@@ -242,6 +243,7 @@ function render(){
   $('donesum').textContent=`Hanno già cantato (${d.length})`;
   $('closed').hidden=settings.open!==false;
   $('form').hidden=settings.open===false&&!isAdmin;
+  $('wait').value=String(Number(settings.wait)||15);$('waitmin').textContent=String(Number(settings.wait)||15);
   $('toggle').textContent=settings.open===false?'Apri prenotazioni':'Chiudi prenotazioni';
 }
 function apply(data){items=Object.entries(data.items||{}).map(([id,v])=>({id,...v}));settings=data.settings||{open:true};render()}
@@ -255,10 +257,12 @@ $('form').addEventListener('submit',async e=>{
   if(!isAdmin&&waiting>=MAX_PER_PERSONA){msg.className='msg err';msg.textContent=`Hai già ${waiting} canzoni in coda: aspetta di cantarne una!`;return}
   $('send').disabled=true;
   try{
-    // turni: la 2a prenotazione di una persona (stesso telefono o stesso nome) va dopo le 1e di tutti, e così via
-    const round=1+items.filter(i=>(!isAdmin&&i.dev===DEV)||norm(i.name)===norm(name)).length;
-    const now=Date.now();
-    const id=await store.add({name,song,artist,pos:round*ROUND+now,round,dev:DEV,status:'attesa',createdAt:now});
+    // turni, riconosciuti dal telefono: la 2a prenotazione conta come se fosse fatta WAIT minuti dopo,
+    // quindi chi è al primo turno passa avanti, ma solo se prenota entro quell'attesa (la 3a: 2×WAIT, ecc.).
+    // Le prenotazioni fatte dalla regia contano sempre come primo turno.
+    const round=isAdmin?1:1+items.filter(i=>i.dev===DEV).length;
+    const now=Date.now(),wait=(Number(settings.wait)||15)*60000;
+    const id=await store.add({name,song,artist,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
     mine.add(id);saveMine();LS.set('karaoke-name',name);
     $('song').value='';$('artist').value='';
     const ahead=queue().findIndex(i=>i.id===id);
@@ -285,6 +289,7 @@ document.addEventListener('click',async e=>{
   if(a==='back'){const p=(q[0]?q[0].pos:ROUND)-1;await store.update(id,{status:'attesa',pos:p})}
 });
 $('next').onclick=()=>{const q=queue();if(q[0])store.update(q[0].id,{status:'fatto',doneAt:Date.now()})};
+$('wait').onchange=e=>store.settings({wait:Number(e.target.value)});
 $('toggle').onclick=()=>store.settings({open:settings.open===false});
 
 const pageUrl=()=>location.href.split('#')[0];
