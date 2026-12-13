@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karaoke di laurea</title>
-<meta name="claude:search" content="Pagina karaoke per una festa di laurea: gli invitati si prenotano con nome e canzone e vedono la scaletta in ordine a turni. L'organizzatore riordina la coda, segna chi ha cantato e mostra un QR per entrare. Stile scuro e moderno da palco, con l'avatar del festeggiato che canta appoggiato al modulo di prenotazione.">
+<meta name="claude:search" content="Pagina karaoke per una festa di laurea: gli invitati si prenotano da soli o in duetto con nome e canzone e vedono la scaletta in ordine a turni; la regia può formare coppie casuali. L'organizzatore riordina la coda, segna chi ha cantato e mostra un QR per entrare. Stile scuro e moderno da palco, con l'avatar del festeggiato che canta appoggiato al modulo di prenotazione.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -67,6 +67,7 @@ details{margin-top:16px}summary{cursor:pointer;color:var(--soft);min-height:44px
 .adminbar{display:none;background:var(--gold);color:#2a0710;border-radius:22px;padding:12px 14px;margin-bottom:22px;gap:8px;flex-wrap:wrap;align-items:center}
 .admin .adminbar{display:flex}.adminbar b{margin-right:auto;padding-left:6px}
 .adminbar .btn{background:#2a0710;color:#fff}
+.song-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.song-pick button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:6px 10px;cursor:pointer;text-align:start}.song-pick button.on{border-color:var(--gold);background:rgba(244,194,79,.15)}
 .waitl{display:flex;align-items:center;gap:6px;margin:0;color:#2a0710;font-weight:700}.waitl select{min-height:44px;border-radius:12px;border:0;padding:0 10px;background:#2a0710;color:#fff;font:inherit}
 .note{font-size:13px;color:var(--soft);margin-top:14px}
 dialog{border:1px solid var(--line);border-radius:28px;background:#24070f;color:var(--ink);padding:24px;max-width:min(420px,92vw)}
@@ -100,6 +101,8 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <b>Regia di Francesco</b>
  <button class="btn" id="next">Avanti: ha cantato</button>
  <button class="btn" id="toggle">Chiudi prenotazioni</button>
+ <button class="btn" id="mkpairs">Coppie casuali</button>
+ <button class="btn" id="duo">Duetto obbligatorio: no</button>
  <label class="waitl">Attesa max 2° turno <select id="wait"><option>5</option><option>10</option><option selected>15</option><option>20</option><option>30</option></select> min</label>
  <button class="btn" id="showqr">Mostra QR</button>
  <button class="btn" id="tv">Schermo TV</button>
@@ -129,7 +132,9 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
    <div id="closed" class="closed" hidden>Le prenotazioni sono chiuse per ora. Chiedi a Francesco!</div>
    <form id="form" autocomplete="off">
     <label for="name">Chi canta</label>
-    <input type="text" id="name" maxlength="40" placeholder="Il tuo nome, o i nomi del duetto" required>
+    <input type="text" id="name" maxlength="40" placeholder="Il tuo nome" required>
+    <label for="partner" id="partnerl">Con chi canti <span id="partneropt">(facoltativo: se lo lasci vuoto potremmo abbinarti noi)</span></label>
+    <input type="text" id="partner" maxlength="40" placeholder="Nome del tuo compagno di duetto">
     <label for="song">Canzone</label>
     <input type="text" id="song" maxlength="80" placeholder="Titolo" required>
     <label for="artist">Artista (facoltativo)</label>
@@ -157,6 +162,11 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
  <p class="msg err" id="pinmsg"></p>
  <div class="acts" style="justify-content:flex-start"><button class="btn gold" value="ok">Entra</button><button class="btn" value="cancel" formnovalidate>Annulla</button></div>
 </form></dialog>
+
+<dialog id="pairs" style="max-width:min(560px,94vw)"><h3 style="font-size:24px">Coppie casuali</h3>
+ <p class="note" id="pairinfo"></p><ol id="pairlist"></ol>
+ <div class="acts" style="justify-content:flex-start;margin-top:16px"><button class="btn" id="reshuffle">Rimescola</button><button class="btn gold" id="pairok">Conferma coppie</button><button class="btn" id="paircancel">Annulla</button></div>
+</dialog>
 
 <dialog id="qr"><h3 style="font-size:24px">Inquadra per prenotarti</h3><div id="qrbox"></div><p class="note" id="qrurl" style="overflow-wrap:anywhere"></p><form method="dialog"><button class="btn gold">Chiudi</button></form></dialog>
 
@@ -216,6 +226,8 @@ const saveMine=()=>LS.set('karaoke-mine',[...mine]);
 const DEV=LS.get('karaoke-dev',null)||(()=>{const d='d'+Math.random().toString(36).slice(2,10);LS.set('karaoke-dev',d);return d})();
 const ROUND=1e13;
 async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const who=it=>it.partner?`${it.name} & ${it.partner}`:it.name;
+const isSolo=it=>!it.partner&&!/[&+,]| e /i.test(it.name||'');
 const queue=()=>items.filter(i=>i.status!=='fatto').sort((a,b)=>a.pos-b.pos);
 
 function render(){
@@ -223,10 +235,10 @@ function render(){
   const d=items.filter(i=>i.status==='fatto').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   const cur=q[0];
   $('now').classList.toggle('live',!!cur);
-  $('nowname').textContent=cur?cur.name:'Il palco è libero';
+  $('nowname').textContent=cur?who(cur):'Il palco è libero';
   $('nowsong').textContent=cur?(cur.song+(cur.artist?' · '+cur.artist:'')):'Prenota tu la prima canzone';
   $('nextup').hidden=!q[1];
-  $('nextup').textContent=q[1]?`Poi tocca a ${q[1].name} con “${q[1].song}”`:'';
+  $('nextup').textContent=q[1]?`Poi tocca a ${who(q[1])} con “${q[1].song}”`:'';
   $('count').textContent=q.length===1?'1 canzone in coda':`${q.length} canzoni in coda`;
   const btn=(a,id,label,txt,dis,cls='')=>`<button class="ic ${cls}" data-a="${a}" data-id="${esc(id)}" aria-label="${label}" title="${label}"${dis?' disabled':''}>${txt}</button>`;
   const row=(it,i,list)=>{
@@ -236,7 +248,7 @@ function render(){
       else if(m)a=btn('del',it.id,'Annulla prenotazione','Annulla');
     }else if(isAdmin)a=btn('back',it.id,'Rimetti in coda','↺')+btn('del',it.id,'Rimuovi','✕');
     const r=Number(it.round)>1?`<span class="tag">${Number(it.round)}° turno</span>`:'';
-    return `<li class="row${m?' mine':''}"><span class="pos">${list==='q'?i+1:'✓'}</span><div><div class="who">${esc(it.name)}${m?'<span class="tag">tu</span>':''}${r}</div><div class="what">${esc(it.song)}${it.artist?' · '+esc(it.artist):''}</div></div><div class="acts">${a}</div></li>`;
+    return `<li class="row${m?' mine':''}"><span class="pos">${list==='q'?i+1:'✓'}</span><div><div class="who">${esc(who(it))}${m?'<span class="tag">tu</span>':''}${r}</div><div class="what">${esc(it.song)}${it.artist?' · '+esc(it.artist):''}</div></div><div class="acts">${a}</div></li>`;
   };
   $('queue').innerHTML=q.length?q.map((it,i)=>row(it,i,'q')).join(''):'<li class="empty">Nessuno in coda. Rompi il ghiaccio!</li>';
   $('done').innerHTML=d.map((it,i)=>row(it,i,'d')).join('');
@@ -244,14 +256,18 @@ function render(){
   $('closed').hidden=settings.open!==false;
   $('form').hidden=settings.open===false&&!isAdmin;
   $('wait').value=String(Number(settings.wait)||15);$('waitmin').textContent=String(Number(settings.wait)||15);
+  $('duo').textContent='Duetto obbligatorio: '+(settings.duo?'sì':'no');
+  $('partner').required=!!settings.duo;
+  $('partneropt').textContent=settings.duo?'(obbligatorio: si canta in due)':'(facoltativo: se lo lasci vuoto potremmo abbinarti noi)';
   $('toggle').textContent=settings.open===false?'Apri prenotazioni':'Chiudi prenotazioni';
 }
 function apply(data){items=Object.entries(data.items||{}).map(([id,v])=>({id,...v}));settings=data.settings||{open:true};render()}
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('name').value.trim(),song=$('song').value.trim(),artist=$('artist').value.trim();
+  const name=$('name').value.trim(),partner=$('partner').value.trim(),song=$('song').value.trim(),artist=$('artist').value.trim();
   const msg=$('msg');msg.className='msg';
+  if(settings.duo&&!partner&&!isAdmin){msg.className='msg err';msg.textContent='Stasera si canta in coppia: scrivi con chi canti.';return}
   if(!name||!song){msg.className='msg err';msg.textContent='Scrivi il nome e la canzone.';return}
   const waiting=items.filter(i=>mine.has(i.id)&&i.status!=='fatto').length;
   if(!isAdmin&&waiting>=MAX_PER_PERSONA){msg.className='msg err';msg.textContent=`Hai già ${waiting} canzoni in coda: aspetta di cantarne una!`;return}
@@ -262,9 +278,9 @@ $('form').addEventListener('submit',async e=>{
     // Le prenotazioni fatte dalla regia contano sempre come primo turno.
     const round=isAdmin?1:1+items.filter(i=>i.dev===DEV).length;
     const now=Date.now(),wait=(Number(settings.wait)||15)*60000;
-    const id=await store.add({name,song,artist,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
+    const id=await store.add({name,partner,song,artist,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
     mine.add(id);saveMine();LS.set('karaoke-name',name);
-    $('song').value='';$('artist').value='';
+    $('song').value='';$('artist').value='';$('partner').value='';
     const ahead=queue().findIndex(i=>i.id===id);
     msg.textContent=ahead>0?`Fatto! Ci sono ${ahead} persone prima di te.`:'Fatto! Tocca a te, vai al microfono!';
     render();
@@ -290,6 +306,35 @@ document.addEventListener('click',async e=>{
 });
 $('next').onclick=()=>{const q=queue();if(q[0])store.update(q[0].id,{status:'fatto',doneAt:Date.now()})};
 $('wait').onchange=e=>store.settings({wait:Number(e.target.value)});
+$('duo').onclick=()=>store.settings({duo:!settings.duo});
+let draft=[];
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function makePairs(){
+  const solos=shuffle(queue().filter(isSolo));draft=[];
+  for(let i=0;i+1<solos.length;i+=2)draft.push({a:solos[i],b:solos[i+1],pick:0});
+  const left=solos.length%2?solos[solos.length-1]:null;
+  $('pairinfo').textContent=solos.length<2?'Servono almeno due persone in scaletta che cantano da sole.':
+    `${solos.length} persone da sole in scaletta → ${draft.length===1?'1 coppia':draft.length+' coppie'}${left?`, ${left.name} resta da solo/a`:''}. Ogni coppia canta una sola canzone: tocca quella che preferisci. La coppia prende il posto in scaletta del primo dei due.`;
+  drawPairs();
+}
+function drawPairs(){
+  $('pairlist').innerHTML=draft.map((p,i)=>`<li class="row" style="grid-template-columns:42px minmax(0,1fr)"><span class="pos">${i+1}</span><div><div class="who">${esc(p.a.name)} & ${esc(p.b.name)}</div><div class="song-pick">${[p.a,p.b].map((x,k)=>`<button data-p="${i}" data-k="${k}" class="${p.pick===k?'on':''}">${esc(x.song)}${x.artist?' · '+esc(x.artist):''}</button>`).join('')}</div></div></li>`).join('');
+  $('pairok').disabled=!draft.length;
+}
+$('pairlist').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;draft[+b.dataset.p].pick=+b.dataset.k;drawPairs()});
+$('mkpairs').onclick=()=>{makePairs();$('pairs').showModal()};
+$('reshuffle').onclick=makePairs;
+$('paircancel').onclick=()=>$('pairs').close();
+$('pairok').onclick=async()=>{
+  $('pairok').disabled=true;
+  for(const p of draft){
+    const [first,second]=p.a.pos<=p.b.pos?[p.a,p.b]:[p.b,p.a];
+    const s=p.pick===0?p.a:p.b;
+    await store.update(first.id,{name:first.name,partner:second.name,song:s.song,artist:s.artist||'',paired:true});
+    await store.remove(second.id);
+  }
+  draft=[];$('pairs').close();
+};
 $('toggle').onclick=()=>store.settings({open:settings.open===false});
 
 const pageUrl=()=>location.href.split('#')[0];
