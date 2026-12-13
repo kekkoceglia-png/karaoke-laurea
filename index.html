@@ -120,7 +120,8 @@ li.mine .pos{background:var(--gold);color:#2a0710}
 .pctl.show,.pctl:focus-within{opacity:1}
 .pctl input{flex:1 1 260px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:#111;color:#fff;padding:0 16px;font-size:16px}
 .pctl p{flex-basis:100%;margin:0;color:var(--soft);font-size:14px}
-.ic:disabled{opacity:.3}.ic.ok{color:#8ee3a5;border-color:rgba(142,227,165,.5)}
+.ic:disabled{opacity:.3}.ic.yt{display:grid;place-items:center;text-decoration:none;color:#fff;background:#e62117;border-color:#e62117}
+.ic.ok{color:#8ee3a5;border-color:rgba(142,227,165,.5)}
 .empty{color:var(--soft);padding:8px 2px}
 details{margin-top:16px}summary{cursor:pointer;color:var(--soft);min-height:44px;display:flex;align-items:center}
 .done li.row{opacity:.6}
@@ -213,11 +214,9 @@ dialog::backdrop{background:rgba(10,0,4,.75)}
     <input type="text" id="partner" maxlength="40" placeholder="Nome del tuo compagno di duetto"></div>
     <p class="lfnote" id="lfnote" hidden>Registra solo il tuo nome: verrai abbinato con qualcuno al più presto. Il nome del tuo compagno comparirà qui in scaletta.</p>
     <label for="song">Canzone</label>
-    <input type="text" id="song" maxlength="80" placeholder="Titolo" required>
-    <label for="artist">Artista (facoltativo)</label>
-    <input type="text" id="artist" maxlength="60" placeholder="Chi la canta in originale">
-    <label for="yt">Link della base su YouTube (facoltativo)</label>
-    <input type="text" id="yt" maxlength="200" inputmode="url" placeholder="Incolla il link del video karaoke">
+    <input type="text" id="song" maxlength="80" placeholder="Titolo esatto, es. Albachiara" required>
+    <label for="artist">Artista</label>
+    <input type="text" id="artist" maxlength="60" placeholder="Chi la canta in originale, es. Vasco Rossi" required>
     <button class="btn main" type="submit" id="send">Prenotami</button>
     <p class="msg" id="msg" role="status"></p>
     <p class="rule">Si canta a turni: chi prenota per la prima volta passa davanti a chi ha già prenotato, ma chi aspetta il secondo giro non resta indietro più di <span id="waitmin">15</span> minuti.</p>
@@ -363,7 +362,7 @@ function render(){
   const row=(it,i,list)=>{
     const m=isMine(it);let a='';
     if(list==='q'){
-      if(isAdmin)a=btn('top',it.id,'Metti in cima','⤒',i===0)+btn('up',it.id,'Sposta su','↑',i===0)+btn('down',it.id,'Sposta giù','↓',i===q.length-1)+btn('done',it.id,'Ha cantato','✓',false,'ok')+btn('del',it.id,'Rimuovi','✕');
+      if(isAdmin)a=`<a class="ic yt" href="${esc(searchUrl(it))}" target="_blank" rel="noopener" title="Cerca la base su YouTube" aria-label="Cerca la base su YouTube">▶</a>`+btn('top',it.id,'Metti in cima','⤒',i===0)+btn('up',it.id,'Sposta su','↑',i===0)+btn('down',it.id,'Sposta giù','↓',i===q.length-1)+btn('done',it.id,'Ha cantato','✓',false,'ok')+btn('del',it.id,'Rimuovi','✕');
       else if(m)a=btn('del',it.id,'Annulla prenotazione','Annulla');
     }else if(isAdmin)a=btn('back',it.id,'Rimetti in coda','↺')+btn('del',it.id,'Rimuovi','✕');
     const r=Number(it.round)>1?`<span class="tag">${Number(it.round)}° turno</span>`:'';
@@ -428,10 +427,10 @@ $('clearchat').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.da
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
-  const name=$('name').value.trim(),partner=mode==='duo'?$('partner').value.trim():'',yt=ytId($('yt').value),song=$('song').value.trim(),artist=$('artist').value.trim();
+  const name=$('name').value.trim(),partner=mode==='duo'?$('partner').value.trim():'',song=$('song').value.trim(),artist=$('artist').value.trim();
   const msg=$('msg');msg.className='msg';
   if(mode==='duo'&&!partner){msg.className='msg err';msg.textContent='Scrivi con chi canti, oppure scegli "Non so con chi cantare".';return}
-  if(!name||!song){msg.className='msg err';msg.textContent='Scrivi il nome e la canzone.';return}
+  if(!name||!song||!artist){msg.className='msg err';msg.textContent='Scrivi nome, titolo e artista: servono per trovare subito la base.';return}
   const waiting=items.filter(i=>isMine(i)&&i.status!=='fatto').length;
   if(!isAdmin&&waiting>=MAX_PER_PERSONA){msg.className='msg err';msg.textContent=`Hai già ${waiting} canzoni in coda: aspetta di cantarne una!`;return}
   $('send').disabled=true;
@@ -441,9 +440,9 @@ $('form').addEventListener('submit',async e=>{
     // Le prenotazioni fatte dalla regia contano sempre come primo turno.
     const round=isAdmin?1:1+items.filter(i=>i.dev===DEV||i.dev2===DEV).length;
     const now=Date.now(),wait=(Number(settings.wait)||15)*60000;
-    const id=await store.add({name,partner,lf:mode==='lf',song,artist,yt,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
+    const id=await store.add({name,partner,lf:mode==='lf',song,artist,pos:ROUND+now+(round-1)*wait,round,dev:DEV,status:'attesa',createdAt:now});
     mine.add(id);saveMine();LS.set('karaoke-name',name);
-    $('song').value='';$('artist').value='';$('yt').value='';$('partner').value='';
+    $('song').value='';$('artist').value='';$('partner').value='';
     const ahead=queue().findIndex(i=>i.id===id);
     msg.textContent='';render();thanks(name,ahead,mode);
   }catch(err){msg.className='msg err';msg.textContent='Non sono riuscito a salvare. Riprova tra un attimo.'}
